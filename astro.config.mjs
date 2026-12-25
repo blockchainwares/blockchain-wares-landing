@@ -64,6 +64,8 @@ function resolve_app_version() {
 export default defineConfig({
   site: SITE,
   output: "server",
+  // Astro 7 domyslnie usuwa odstepy miedzy elementami jak JSX; true zachowuje dotychczasowe.
+  compressHTML: true,
 
   // Pobranie calego logu ma na siebie 60 s (FETCH_TIMEOUT_MS w src/lib/logs/source.ts),
   // a Vercel ubija funkcje po `maxDuration` — bez tego zapasu na parsowanie i render
