@@ -159,11 +159,15 @@ export function start_blockchain_grid(layers: GridLayers): () => void {
     watch_dpr();
     request_layout();
   }
+  // Chromium 160 and 161 skip the media query event when only the DPR changes.
+  // `change` on Screen is missing from the DOM typings and from some browsers.
+  const screen_target: Screen & Partial<EventTarget> = window.screen;
 
   resize_observer.observe(canvas);
   intersection_observer.observe(canvas);
   document.addEventListener("visibilitychange", sync_loop);
   motion_query.addEventListener("change", on_motion_change);
+  screen_target.addEventListener?.("change", on_dpr_change);
   watch_dpr();
 
   return () => {
@@ -175,5 +179,6 @@ export function start_blockchain_grid(layers: GridLayers): () => void {
     document.removeEventListener("visibilitychange", sync_loop);
     motion_query.removeEventListener("change", on_motion_change);
     dpr_query?.removeEventListener("change", on_dpr_change);
+    screen_target.removeEventListener?.("change", on_dpr_change);
   };
 }
