@@ -141,7 +141,9 @@ export default defineConfig({
       },
     },
     {
-      command: `npm run dev -- --port ${APP_PORT}`,
+      // Uruchomiony przez agenta `astro dev` idzie w tło i Playwright traci proces;
+      // `--ignore-lock` trzyma go na pierwszym planie, także obok ręcznego `npm run dev`.
+      command: `npm run dev -- --port ${APP_PORT} --ignore-lock`,
       url: BASE_URL,
       // Przejęty serwer ignoruje `env` poniżej — 2026-09-30 testy CRUD zapisały tak
       // rekordy do produkcji. Zajęty port ma wywalić start, a nie zostać użyty.
