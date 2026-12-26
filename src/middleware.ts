@@ -10,7 +10,6 @@ import {
 const LOGIN_PATH = "/admin/login";
 const ADMIN_ROOT = "/admin";
 const API_ADMIN_ROOT = "/api/admin";
-const API_AUTH_ROOT = "/api/auth";
 
 const UNAUTHORIZED_BODY = JSON.stringify({ error: "Unauthorized." });
 
@@ -18,32 +17,54 @@ let auth_config_warned = false;
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const url = new URL(context.request.url);
-  const path = normalize_path(url.pathname);
+  const panel_paths = find_panel_paths(context, url);
 
   context.locals.isAuthenticated = has_valid_session(context);
 
-  const blocked = guard(context, url, path);
-  if (blocked !== null) {
-    return apply_response_policy(blocked, path);
-  }
-
-  return apply_response_policy(await next(), path);
+  const blocked = guard(context, url, panel_paths);
+  const response = blocked ?? (await next());
+  return apply_response_policy(response, panel_paths);
 });
 
 /**
- * Sprowadza sciezke do postaci, na ktorej mozna bezpiecznie porownywac prefiksy:
- * dekoduje `%2e%2e`/`%61`, rozwija segmenty `..`, sciaga zdublowane i koncowe
- * slashe, obniza wielkosc liter. Bez tego `/Admin/` czy `/admin/%2e%2e/admin`
- * omijaja guard.
+ * Router dekoduje adres do skutku, wiec jedna postac sciezki nie wystarcza: liczy sie
+ * kazda, a `routePattern` mowi, co naprawde sie wykona. Pusta lista = strona publiczna.
  */
+function find_panel_paths(context: APIContext, url: URL): string[] {
+  return [
+    context.routePattern.toLowerCase(),
+    ...path_forms(url.pathname),
+    ...path_forms(context.url.pathname),
+  ].filter(
+    (path) => is_within(path, ADMIN_ROOT) || is_within(path, API_ADMIN_ROOT),
+  );
+}
+
+/** Kazdy poziom dekodowania w dwoch postaciach: doslownej i z rozwinietym `..`. */
+function path_forms(pathname: string): string[] {
+  const forms: string[] = [];
+  let current = pathname;
+
+  for (;;) {
+    forms.push(normalize_path(current), normalize_path(resolve_dots(current)));
+    const decoded = safe_decode(current);
+    if (decoded === current) return forms;
+    current = decoded;
+  }
+}
+
+/** Bez tego `/Admin/` czy `//admin` omijaja porownanie prefiksu. */
 function normalize_path(pathname: string): string {
+  const collapsed = pathname.replace(/\/{2,}/g, "/").toLowerCase();
+  return collapsed.length > 1 ? collapsed.replace(/\/+$/, "") : collapsed;
+}
+
+/** Sklejone z originem, nie podane jako adres wzgledny: `//admin/x` byloby hostem. */
+function resolve_dots(pathname: string): string {
   try {
-    const resolved = new URL(safe_decode(pathname), "http://normalize.local")
-      .pathname;
-    const collapsed = resolved.replace(/\/{2,}/g, "/").toLowerCase();
-    return collapsed.length > 1 ? collapsed.replace(/\/+$/, "") : collapsed;
+    return new URL(`http://normalize.local${pathname}`).pathname;
   } catch {
-    return pathname.toLowerCase();
+    return pathname;
   }
 }
 
@@ -59,22 +80,23 @@ function is_within(path: string, root: string): boolean {
   return path === root || path.startsWith(`${root}/`);
 }
 
-function guard(context: APIContext, url: URL, path: string): Response | null {
+/** Wystarczy jedna postac wskazujaca panel; logowanie musza potwierdzic wszystkie. */
+function guard(
+  context: APIContext,
+  url: URL,
+  panel_paths: string[],
+): Response | null {
   const authenticated = context.locals.isAuthenticated;
 
-  if (is_within(path, API_AUTH_ROOT)) {
+  if (panel_paths.length === 0) {
     return null;
   }
 
-  if (is_within(path, API_ADMIN_ROOT)) {
+  if (panel_paths.some((path) => is_within(path, API_ADMIN_ROOT))) {
     return authenticated ? null : unauthorized();
   }
 
-  if (!is_within(path, ADMIN_ROOT)) {
-    return null;
-  }
-
-  if (path === LOGIN_PATH) {
+  if (panel_paths.every((path) => path === LOGIN_PATH)) {
     return authenticated ? context.redirect(ADMIN_ROOT, 302) : null;
   }
 
@@ -126,9 +148,12 @@ function warn_auth_config_once(error: unknown): void {
   );
 }
 
-function apply_response_policy(response: Response, path: string): Response {
+function apply_response_policy(
+  response: Response,
+  panel_paths: string[],
+): Response {
   add_security_headers(response);
-  add_no_store(response, path);
+  add_no_store(response, panel_paths);
   return response;
 }
 
@@ -137,8 +162,8 @@ function apply_response_policy(response: Response, path: string): Response {
  * shell panelu oraz redirecty na login moglyby wyladowac w cache posrednim.
  * Endpointy /api ustawiaja naglowek same - istniejacej wartosci nie nadpisujemy.
  */
-function add_no_store(response: Response, path: string): void {
-  if (!is_within(path, ADMIN_ROOT) || response.headers.has("Cache-Control")) {
+function add_no_store(response: Response, panel_paths: string[]): void {
+  if (panel_paths.length === 0 || response.headers.has("Cache-Control")) {
     return;
   }
   response.headers.set("Cache-Control", "no-store");

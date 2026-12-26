@@ -1,3 +1,5 @@
+import { read_dev_env } from "./dev_env";
+
 export type AuthConfig = {
   admin_password_hash: string;
   auth_secret: string;
@@ -25,18 +27,12 @@ if (!IS_SERVER_RUNTIME) {
   );
 }
 
+/** W produkcji wylacznie process.env: sekrety z builda nie moga trafic do artefaktu. */
 function read_env(name: string): string | undefined {
-  // process.env ma pierwszenstwo: obraz budowany jest bez sekretow, a rotacja
-  // sekretu ma dzialac przez restart kontenera, bez rebuildu.
-  const runtime = process.env[name];
-  const meta_env = import.meta.env as unknown as
-    | Record<string, unknown>
-    | undefined;
-  const build_time = meta_env?.[name];
-  const value =
-    typeof runtime === "string" && runtime.trim().length > 0
-      ? runtime
-      : build_time;
+  return clean_value(process.env[name]) ?? clean_value(read_dev_env(name));
+}
+
+function clean_value(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : undefined;
@@ -92,13 +88,12 @@ export function get_site_origin(): string {
 
 /** Astro wstawia tu wartosc `site` z konfiguracji — jedno zrodlo prawdy z sitemapa. */
 function read_astro_site(): string | undefined {
-  const meta_env = import.meta.env as unknown as
-    | Record<string, unknown>
-    | undefined;
-  const site = meta_env?.SITE;
-  if (typeof site !== "string") return undefined;
-  const trimmed = site.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
+  try {
+    // Tylko zapis z kropka: samo wspomnienie calego obiektu wkleja sekrety (patrz dev_env.ts).
+    return clean_value(import.meta.env.SITE);
+  } catch {
+    return undefined;
+  }
 }
 
 /** Kill-switch: sesje wydane przed ta chwila sa odrzucane. Brak zmiennej = brak progu. */

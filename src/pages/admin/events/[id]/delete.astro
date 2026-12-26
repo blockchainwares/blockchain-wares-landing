@@ -165,6 +165,13 @@ function build_details(event: TradeFairEvent): DetailRow[] {
 
 const id = Astro.params.id ?? "";
 
+// Obrona w glab, jak w /admin: ta trasa kasuje, wiec brak sesji musi zatrzymac
+// zadanie przed wywolaniem akcji, a nie dopiero przy renderze.
+if (!Astro.locals.isAuthenticated) {
+  const target = encodeURIComponent(`${Astro.url.pathname}${Astro.url.search}`);
+  return Astro.redirect(`/admin/login?redirect=${target}`, 302);
+}
+
 // POST idzie przed odczytem listy: kasowanie adresuje API po `id` z trasy, wiec
 // niedostepna lista nie ma prawa zablokowac operacji.
 let failure: EventActionRejected | null = null;

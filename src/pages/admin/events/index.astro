@@ -94,6 +94,13 @@ function admin_event_href(id: string, action: string): string {
   return `${ADMIN_EVENTS_PATH}/${encodeURIComponent(id)}/${action}`;
 }
 
+// Obrona w glab, jak w /admin: gdyby middleware przepuscil te trase, lista wydarzen
+// nie moze wyrenderowac sie anonimowemu gosciowi.
+if (!Astro.locals.isAuthenticated) {
+  const target = encodeURIComponent(`${Astro.url.pathname}${Astro.url.search}`);
+  return Astro.redirect(`/admin/login?redirect=${target}`, 302);
+}
+
 const notice = read_event_notice(Astro.url.searchParams);
 
 // `force: true`, bo admin wchodzi tu zaraz po zapisie i ma zobaczyc stan bazy,
