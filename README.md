@@ -6,7 +6,7 @@ Strona internetowa dla firmy BlockchainWares - software development company spec
 
 ## Tech Stack
 
-- **Astro 5** - Static Site Generator
+- **Astro 7** - Static Site Generator
 - **React 19** - UI Library
 - **Tailwind CSS 4** - Styling
 - **Framer Motion 12** - Animations
@@ -17,12 +17,14 @@ Strona internetowa dla firmy BlockchainWares - software development company spec
 Inspiracja: [Landio](https://landio.framer.website)
 
 ### Color Palette
+
 - Background: `#04070d`
 - Text: `#d5dbe6`
 - Accent: `#3b82f6`
 - Muted: `#4b5563`
 
 ### Typography
+
 - Font: Quicksand (Google Fonts)
 
 ## Project Structure
@@ -52,22 +54,24 @@ public/
 
 All commands are run from the root of the project:
 
-| Command | Action |
-|---------|--------|
-| `npm install` | Install dependencies |
-| `npm run dev` | Start dev server at `localhost:4321` |
-| `npm run build` | Build production site to `./dist/` |
-| `npm run preview` | Preview build locally |
-| `npx tsc --noEmit` | Type check |
+| Command            | Action                               |
+| ------------------ | ------------------------------------ |
+| `npm install`      | Install dependencies                 |
+| `npm run dev`      | Start dev server at `localhost:4321` |
+| `npm run build`    | Build production site to `./dist/`   |
+| `npm run preview`  | Preview build locally                |
+| `npx tsc --noEmit` | Type check                           |
 
 ## Development
 
 1. Install dependencies:
+
 ```bash
 npm install
 ```
 
 2. Start development server:
+
 ```bash
 npm run dev
 ```
@@ -87,12 +91,12 @@ Output will be in `./dist/` directory.
 All design tokens are defined in `src/styles/global.css` using CSS variables:
 
 ```css
---color-background: #04070d
---color-text: #d5dbe6
---color-accent: #3b82f6
---color-accent-hover: #2563eb
---color-muted: #4b5563
---color-border: #1f2937
+--color-background: #04070d;
+--color-text: #d5dbe6;
+--color-accent: #3b82f6;
+--color-accent-hover: #2563eb;
+--color-muted: #4b5563;
+--color-border: #1f2937;
 ```
 
 ## Conventions
