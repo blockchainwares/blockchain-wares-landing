@@ -239,7 +239,8 @@ export function EventsTable({
       </div>
 
       <div className="overflow-hidden rounded-md border border-base-300 bg-base-100">
-        <div className="overflow-x-auto">
+        {/* `relative`: bez niego `sr-only` (absolute) z akcji wychodzi poza ten kontener i rozpycha strone. */}
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
             <caption className="sr-only">
               Wydarzenia w panelu: status, nazwa z identyfikatorem, termin,

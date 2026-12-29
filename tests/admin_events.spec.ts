@@ -38,6 +38,9 @@ test.describe.configure({ mode: "default" });
 const DELETE_BUTTON = "Usuń wydarzenie";
 const MISSING_HEADING = "Nie ma takiego wydarzenia";
 
+const PHONE_WIDTHS = [320, 375, 390] as const;
+const PHONE_HEIGHT = 800;
+
 /** Identyfikator nadany przez backend, gdy formularz go nie podał: `event-` + 8 znaków. */
 const GENERATED_ID = /^event-[a-z2-9]{8}$/;
 
@@ -249,6 +252,32 @@ test.describe("Panel wydarzeń — szkic", () => {
     await expect_notice(page, "created", expected);
     await expect(event_row(page, expected)).toContainText(name);
     expect(await read_fixture_event(expected)).toEqual({ id: expected, name });
+  });
+});
+
+test.describe("Panel wydarzeń — telefon", () => {
+  test("lista nie przewija strony w bok, a akcje wiersza są osiągalne w tabeli", async ({
+    page,
+  }) => {
+    await log_in(page);
+
+    for (const width of PHONE_WIDTHS) {
+      await page.setViewportSize({ width, height: PHONE_HEIGHT });
+      await page.goto(ADMIN_EVENTS_PATH);
+
+      const row = event_row(page, SEED_EVENT_IDS.upcoming_workshop);
+      await expect(row).toHaveCount(1);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        `Strona jest szersza niż ekran ${width} px.`,
+      ).toBeLessThanOrEqual(width);
+
+      for (const name of ["Edytuj", "Usuń"]) {
+        const action = row.getByRole("link", { name });
+        await action.scrollIntoViewIfNeeded();
+        await expect(action).toBeInViewport({ ratio: 1 });
+      }
+    }
   });
 });
 
